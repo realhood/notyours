@@ -17,7 +17,7 @@ plans     guest  ok        LEAK      LEAK      LEAK
 
 Leaks
   invoices, alice read: can read 1 of 1 rows that are off limits
-  invoices, alice change: can move their own row to another owner
+  invoices, alice change: can move their own row to another owner; can change the protected column 'paid'
 ```
 
 (Shortened output from the [leaky example](examples/leaky).)
@@ -59,7 +59,7 @@ tables:
     own: user_id = :sub          # SQL; :sub comes from the user's claims
     access:
       guest: {}                  # nothing
-      member: {read: own, add: own, change: own, delete: own}
+      member: {read: own, add: own, change: own, delete: own, locked: [paid]}
       admin: {read: all}
   audit_log: skip
 
@@ -73,6 +73,9 @@ buckets:                         # Supabase file storage, if you use it
 ```
 
 - Levels are `none`, `own` and `all`. An action you leave out means `none`.
+- `locked` lists columns this user must never set, such as `role`, `plan` or `paid`. RLS picks rows, not columns,
+  so a user who may edit their own profile can often make themselves admin. Each value is tried when changing and when adding a row.
+  To fix a leak, use column grants (see [fixed.sql](examples/leaky/fixed.sql)). A trigger works too, but it must cover inserts as well as updates.
 - For files, `add` means upload, and `change` means replace or move.
 - `own` can be any SQL condition, so team access works too: `org_id = :app_metadata.org_id`.
 
@@ -101,6 +104,7 @@ and once a day, against a fresh local database inside the CI job. Your live site
 - Changes are rolled back, but sequence numbers can skip, and triggers do run.
 - The change test only covers rows the user can also read, which matches how Supabase's API works.
 - Write tests try up to 20 sample rows per table.
+- Protected columns are only tested if you list them in `locked`. `init` suggests some by name, so check the list.
 - A pass means your sample data showed no leak. It is not a full security audit.
 
 ## Common questions

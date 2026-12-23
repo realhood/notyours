@@ -9,7 +9,7 @@ tables:
     own: user_id = :sub
     access:
       guest: {}
-      member: {read: own, add: own, change: own, delete: own}
+      member: {read: own, add: own, change: own, delete: own, locked: [paid]}
       admin: {}
   payments:
     own: user_id = :sub

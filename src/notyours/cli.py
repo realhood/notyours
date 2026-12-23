@@ -10,10 +10,12 @@ from .check import ACTIONS, SetupError, connect, exposed_tables, run, storage_bu
 
 DEFAULT_DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"  # the Supabase CLI's local database
 OWNER_COLUMNS = ("user_id", "owner_id", "created_by", "author_id", "profile_id", "org_id", "team_id", "tenant_id")
+LOCKED_COLUMNS = ("role", "is_admin", "admin", "is_staff", "plan", "tier", "credits", "balance", "paid", "verified")
 MARK = {"ok": "ok", "leak": "LEAK", "blocked": "BLOCKED", "untested": "?"}
 
 HEADER = """\
 # Who may do what. Levels: none, own, all. An action you leave out means none.
+# "locked" lists columns the user must never set themselves, such as role or plan.
 # Check every line: this file is a starting guess, and the test is only as good as the rules here.
 """
 
@@ -31,6 +33,8 @@ def draft(conn):
                 "select distinct {c} from {t} where {c} is not null order by 1 limit 2").format(
                 c=sql.Identifier(own), t=sql.Identifier("public", t))) if str(v) not in owners]
         member = dict.fromkeys(ACTIONS, "own") if own else {}
+        if own and (locked := [c for c in LOCKED_COLUMNS if c in cols]):
+            member["locked"] = locked
         rule = {"own": f"{own} = :{'sub' if own in OWNER_COLUMNS[:5] else 'app_metadata.' + own}"} if own else {}
         tables[t] = {**rule, "access": {"guest": {}, "member": member}}
     owners = (owners + ["PUT-A-USER-ID-HERE", "PUT-ANOTHER-USER-ID-HERE"])[:2]

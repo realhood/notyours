@@ -110,6 +110,7 @@ def test_leaky_app_finds_every_planted_mistake_and_nothing_else(make):
         *(("avatars (files)", u, a) for u in ("guest", *members, "carol") for a in ("add", "change", "delete")),
     }
     assert "another owner" in found["invoices", "alice", "change"].detail
+    assert "'paid'" in found["invoices", "alice", "change"].detail
     assert {k for k, r in found.items() if r.status == "blocked"} == {("profiles", u, "change") for u in members}
     assert dump(url) == before
 
@@ -168,6 +169,51 @@ def test_claims_from_nested_metadata(make):
         cfg["users"][name] = {**cfg["users"][name], "claims": {"app_metadata": {"org": org}}}
     url = make(T, "create policy p on t for select using (org = auth.jwt() -> 'app_metadata' ->> 'org')")
     assert {r.status for r in check(url, cfg).values()} == {"ok"}
+
+
+PROFILES = """create table t (id uuid primary key, name text, role text not null default 'member' check (role in ('member', 'admin')));
+insert into t values ('aaaaaaaa-0000-4000-8000-000000000001', 'A', 'member'), ('bbbbbbbb-0000-4000-8000-000000000002', 'B', 'admin');
+alter table t enable row level security; grant all on t to authenticated;
+create policy r on t for select using (true);
+"""
+MINE = "create policy w on t for all to authenticated using (id = auth.uid()) with check (id = auth.uid()"
+TRIGGER = """; create function f() returns trigger language plpgsql as $$ begin {} return new; end $$;
+create trigger tr before insert or update on t for each row execute function f()"""
+
+
+@pytest.mark.parametrize("protection, status", [
+    (")", "leak"),
+    ("); revoke insert, update on t from authenticated; grant insert (id, name), update (id, name) on t to authenticated", "ok"),
+    ("); create policy pin on t as restrictive for all using (true) with check (role = 'member')", "ok"),
+    (")" + TRIGGER.format("if new.role <> 'member' and new.role is distinct from old.role then raise exception 'no'; end if;"), "ok"),
+])  # with an insert trigger, a duplicate key can't prove whose row was accepted, so "add" stays unproven
+def test_user_making_themselves_admin(make, protection, status):
+    cfg = one_table("id = :sub", read="all", add="own", change="own", delete="own", locked=["role"])
+    found = check(make(PROFILES, MINE + protection), cfg)
+    assert {a: found["t", "alice", a].status for a in ("read", "add", "change", "delete")} == {
+        "read": "ok", "add": "untested" if "before insert" in protection else status, "change": status, "delete": "ok"}
+    if status == "leak":
+        assert found["t", "alice", "change"].detail == "can change the protected column 'role'"
+
+
+def test_trigger_that_restores_a_protected_column(make):
+    cfg = one_table("id = :sub", read="all", change="own", locked=["role"])
+    reset = TRIGGER.format("new.role = old.role;").replace("insert or update", "update")
+    assert check(make(PROFILES, MINE + ")" + reset), cfg)["t", "alice", "change"].status == "ok"
+
+
+def test_protected_column_without_another_sample_value_is_not_called_safe(make):
+    url = make(PROFILES, "update t set role = 'member'; alter table t drop constraint t_role_check;" + MINE + " and role in ('member', 'owner'))")
+    r = check(url, one_table("id = :sub", read="all", change="own", locked=["role"]))["t", "alice", "change"]
+    assert (r.status, "another value" in r.detail) == ("untested", True)
+
+
+def test_locked_column_must_exist_and_be_writable_somewhere(make):
+    url = make(PROFILES)
+    with pytest.raises(SetupError, match="no column 'rol'"):
+        check(url, one_table("id = :sub", change="own", locked=["rol"]))
+    with pytest.raises(SetupError, match="only makes sense"):
+        check(url, one_table("id = :sub", read="own", locked=["role"]))
 
 
 def bucket(own="(storage.foldername(name))[1] = :sub", **member):

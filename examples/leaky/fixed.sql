@@ -1,3 +1,6 @@
+-- RLS picks rows, not columns, so column grants keep "paid" out of reach.
+revoke insert, update on invoices from anon, authenticated;
+grant insert (user_id, amount), update (user_id, amount) on invoices to authenticated;
 create policy "own" on invoices for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own" on payments for select to authenticated using (user_id = auth.uid());
 create policy "read own" on profiles for select to authenticated using (id = auth.uid());

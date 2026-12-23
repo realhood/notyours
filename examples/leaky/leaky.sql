@@ -5,6 +5,7 @@ create policy "edit own" on invoices for update to authenticated using (user_id 
 create policy "remove" on invoices for delete to authenticated using (true);
 create policy "guests too" on payments for select using (auth.uid() is null or user_id = auth.uid());
 create policy "own" on profiles for select to authenticated using (id = auth.uid());
+-- invoices: nothing stops users from setting "paid" on their own invoice.
 -- plans: RLS was never switched on, so guests can edit prices.
 
 -- Checks the bucket but not whose folder it is.

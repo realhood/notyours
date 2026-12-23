@@ -9,6 +9,8 @@ from psycopg import errors, sql
 
 ACTIONS = ("read", "add", "change", "delete")
 LEVELS = ("none", "own", "all")
+# Values to try in a protected column besides the ones in the sample rows, by Postgres type category.
+GUESSES = {"B": ["true", "false"], "S": ["admin", "notyours"], "N": ["0", "1", "2"], "D": ["2000-01-01", "2099-01-01"]}
 SAMPLE = 20  # shortcut: rows copied per write test, raise it if a rule depends on rarer row values
 
 
@@ -65,6 +67,12 @@ def validate(cfg):
             raise SetupError(f"{what} '{table}': 'access' must list exactly these user types: {', '.join(sorted(kinds))}.")
         for kind, levels in access.items():
             for action, level in (levels or {}).items():
+                if action == "locked" and what == "Table":
+                    if not isinstance(level, list) or not all(isinstance(c, str) for c in level):
+                        raise SetupError(f"{what} '{table}', {kind}: 'locked' must be a list of column names.")
+                    if {levels.get("add", "none"), levels.get("change", "none")} == {"none"}:
+                        raise SetupError(f"{what} '{table}', {kind}: 'locked' only makes sense with 'add' or 'change'.")
+                    continue
                 if action not in ACTIONS or level not in LEVELS:
                     raise SetupError(f"{what} '{table}', {kind}: '{action}: {level}' is not valid.")
                 if level == "own" and not rule.get("own"):
@@ -130,10 +138,13 @@ class _Table:
         own = str(rule.get("own") or "false")
         self.own_names = re.findall(r"(?<!:):([A-Za-z_][\w.]*)", own)
         self.own_sql = re.sub(r"(?<!:):([A-Za-z_][\w.]*)", r"%(\1)s", own.replace("%", "%%"))
-        self.kind, self.trigger = conn.execute(
+        self.kind, on_insert, on_update = conn.execute(
             """select relkind, exists (select 1 from pg_trigger t where t.tgrelid = c.oid
-                 and not tgisinternal and tgtype & 3 = 3)
+                 and not tgisinternal and tgtype & 7 = 7), exists (select 1 from pg_trigger t
+                 where t.tgrelid = c.oid and not tgisinternal and tgtype & 19 = 19)
                from pg_class c where oid = %s::regclass""", [self._literal()]).fetchone()
+        self.trigger = {"insert": on_insert, "update": on_update}  # BEFORE ROW triggers can rewrite the row
+        self.locked = []
         self.columns = conn.execute(
             """select attname, attnum = any(coalesce((select conkey from pg_constraint
                  where conrelid = attrelid and contype = 'p'), '{}')), attidentity = 'a'
@@ -149,15 +160,25 @@ class _Table:
         out = []
         for user, who in users.items():
             levels = self.rule["access"][who["is"]] or {}
+            self.locked = levels.get("locked", [])
+            if unknown := set(self.locked) - {c for c, _, _ in self.columns}:
+                raise SetupError(f"Table '{self.name}' has no column '{min(unknown)}' that can be locked.")
             for action in ACTIONS:
                 level = levels.get(action, "none")
-                try:
-                    with self.conn.transaction(force_rollback=True):
-                        status, detail = self._one(who, action, level)
-                except psycopg.Error as e:
-                    status, detail = "untested", str(e).splitlines()[0]
-                out.append(Result(self.name, user, action, status, detail))
+                found = [self._safely(self._one, who, action, level)]
+                if self.locked and level != "none" and action in ("add", "change"):
+                    found += [self._safely(self._lock, who, action, level, c) for c in self.locked]
+                # The worst answer wins, and every reason for it is shown.
+                status = next(s for s in ("leak", "blocked", "untested", "ok") if any(s == f[0] for f in found))
+                out.append(Result(self.name, user, action, status, "; ".join(d for s, d in found if s == status and d)))
         return out
+
+    def _safely(self, test, *args):
+        try:
+            with self.conn.transaction(force_rollback=True):
+                return test(*args)
+        except psycopg.Error as e:
+            return "untested", str(e).splitlines()[0]
 
     # --- one user, one action ---
 
@@ -202,6 +223,68 @@ class _Table:
         if (level != "none" and "refused" in as_self) or (level == "all" and "refused" in as_other):
             return "blocked", f"cannot add a {self.noun[:-1]} they should be able to add"
         return "ok", ""
+
+    def _lock(self, who, action, level, col):
+        """Can this user put another value in a protected column of a row they may write?"""
+        kind = "insert" if action == "add" else "update"
+        if col not in self._granted(who, kind.upper()):
+            return "ok", ""
+        if kind == "update" and not self._may(who, "SELECT"):
+            return "untested", f"this role lacks full read access, so '{col}' could not be tested"
+        keys = [k for k, own in self._rows(who).items() if own or level == "all"][:SAMPLE]
+        if not keys:
+            return "untested", f"add a sample row that this user may write, to test '{col}'"
+        type_, category, labels = self.conn.execute(
+            """select format_type(atttypid, atttypmod), typcategory::text,
+                 array(select enumlabel::text from pg_enum where enumtypid = atttypid)
+               from pg_attribute join pg_type t on t.oid = atttypid
+               where attrelid = %s::regclass and attname = %s""", [self._literal(), col]).fetchone()
+        name = sql.Identifier(col)
+        real = {v for v, in self.conn.execute(sql.SQL(
+            "select distinct {c}::text from {t} where {c} is not null limit {n}").format(
+            c=name, t=self.id, n=SAMPLE))} | set(labels)
+        if category == "B":
+            real = set(GUESSES["B"])
+        proven = unclear = False
+        for key in keys:
+            now = self.conn.execute(sql.SQL("select {}::text from {} where tableoid = %s::oid and ctid = %s::tid").format(
+                name, self.id), key).fetchone()[0]
+            for value in sorted(real | set(GUESSES.get(category, []))):
+                if value == now:
+                    continue
+                result = self._put(who, kind, key, name, value, sql.SQL(type_))
+                if result == "passed":
+                    return "leak", f"can {'change' if kind == 'update' else 'choose'} the protected column '{col}'"
+                unclear |= result == "unclear"
+                # A refused guess proves nothing: the rule may allow a value we did not think of.
+                proven |= result == "refused" and value in real
+        if unclear:
+            return "untested", f"could not tell whether '{col}' was accepted"
+        return ("ok", "") if proven else ("untested", f"add a sample row with another value in '{col}'")
+
+    def _put(self, who, kind, key, name, value, type_):
+        new = sql.SQL("{}::{}").format(sql.Literal(value), type_)
+        count = sql.SQL("select count(*) from {} where {}::text = ({})::text").format(self.id, name, new)
+        if kind == "update":
+            query = sql.SQL("update {} set {} = {} where tableoid = {}::oid and ctid = {}::tid").format(
+                self.id, name, new, *map(sql.Literal, key))
+        else:
+            cols = [c for c in self._wanted(kind) if c in self._granted(who, "INSERT") and sql.Identifier(c) != name]
+            query = sql.SQL("insert into {} ({}) overriding system value select {} from jsonb_populate_record(null::{}, {}::jsonb) r").format(
+                self.id, sql.SQL(", ").join([name, *map(sql.Identifier, cols)]),
+                sql.SQL(", ").join([new, *(sql.SQL("r.{}").format(sql.Identifier(c)) for c in cols)]),
+                self.id, sql.Literal(self._values(key)))
+        try:
+            with self.conn.transaction(force_rollback=True):
+                before = self.conn.execute(count).fetchone()[0]
+                self._as(who, query)
+                return "passed" if self.conn.execute(count).fetchone()[0] > before else "refused"
+        except (errors.InsufficientPrivilege, errors.RaiseException):
+            return "refused"
+        except errors.UniqueViolation:  # checked after RLS and after the value itself
+            return "unclear" if self.trigger[kind] else "passed"
+        except (errors.IntegrityError, errors.DataError):
+            return "invalid"
 
     # --- queries as the admin ---
 
@@ -297,8 +380,7 @@ class _Table:
     def _write(self, who, kind, source, target=None):
         """Offer a copy of the `source` row. Postgres checks RLS before constraints, so a duplicate-key error means RLS said yes."""
         usable = self._granted(who, "INSERT" if kind == "insert" else "UPDATE")
-        own = str(self.rule.get("own") or "")
-        wanted = [c for c, pk, _ in self.columns if kind == "insert" or not pk or re.search(rf"\b{re.escape(c)}\b", own)]
+        wanted = self._wanted(kind)
         cols = [c for c in wanted if c in usable]
         if not cols:
             return "refused"
@@ -322,7 +404,13 @@ class _Table:
         except errors.InsufficientPrivilege:
             return "refused"
         except errors.IntegrityError:
-            return "unclear" if self.trigger or len(cols) < len(wanted) else "passed"
+            return "unclear" if self.trigger[kind] or len(cols) < len(wanted) else "passed"
+
+    def _wanted(self, kind):
+        """Columns to copy. Protected ones keep their value or default, so their rules can't hide an ownership leak."""
+        own = str(self.rule.get("own") or "")
+        return [c for c, pk, _ in self.columns if re.search(rf"\b{re.escape(c)}\b", own)
+                or (c not in self.locked and (kind == "insert" or not pk))]
 
     def _make_room(self, source):
         """Tables keep the original row: the duplicate-key error it causes is the signal."""

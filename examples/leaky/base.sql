@@ -2,7 +2,8 @@
 create table invoices (
   id bigint generated always as identity primary key,
   user_id uuid not null default auth.uid(),
-  amount numeric not null
+  amount numeric not null,
+  paid boolean not null default false
 );
 create table payments (
   id bigint generated always as identity primary key,
