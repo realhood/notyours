@@ -10,9 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with: { version: 3.8.0 }  # use the version you run locally
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: supabase db start   # only the database, with your migrations and seed.sql
       - run: pip install git+https://github.com/realhood/notyours

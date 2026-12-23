@@ -7,17 +7,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run pytest -q -rs
   supabase:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - uses: supabase/setup-cli@v1
-        with: { version: latest }
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: supabase/setup-cli@v3
+        with: { version: 3.8.0 }
       - name: Start Supabase with the fixed example app
         run: |
           mkdir -p /tmp/app && cd /tmp/app && supabase init --yes
