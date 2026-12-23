@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 from psycopg import sql
 
-from .check import ACTIONS, SetupError, connect, exposed_tables, run
+from .check import ACTIONS, SetupError, connect, exposed_tables, run, storage_buckets
 
 DEFAULT_DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"  # the Supabase CLI's local database
 OWNER_COLUMNS = ("user_id", "owner_id", "created_by", "author_id", "profile_id", "org_id", "team_id", "tenant_id")
@@ -37,8 +37,12 @@ def draft(conn):
     users = {"guest": {"is": "guest", "role": "anon"}}
     for name, sub in zip(("alice", "bob"), owners):
         users[name] = {"is": "member", "role": "authenticated", "claims": {"sub": sub}}
+    buckets = {b: {"own": "(storage.foldername(name))[1] = :sub",
+                   "access": {"guest": {"read": "all"} if public else {},
+                              "member": {**dict.fromkeys(ACTIONS, "own"), **({"read": "all"} if public else {})}}}
+               for b, public in storage_buckets(conn).items()}
     conn.rollback()
-    return {"users": users, "tables": tables}
+    return {"users": users, "tables": tables, **({"buckets": buckets} if buckets else {})}
 
 
 def report(results):
@@ -86,7 +90,7 @@ def main(argv=None):
         print(f"notyours: {e}", file=sys.stderr)
         return 2
     if not results:
-        print("notyours: no tables to check.", file=sys.stderr)
+        print("notyours: nothing to check.", file=sys.stderr)
         return 2
     print(report(results))
     return 0 if all(r.status == "ok" for r in results) else 1

@@ -28,3 +28,17 @@ tables:
       guest: {read: all}
       member: {read: all}
       admin: {read: all, add: all, change: all, delete: all}
+
+buckets:
+  receipts:
+    own: (storage.foldername(name))[1] = :sub
+    access:
+      guest: {}
+      member: {read: own, add: own, change: own, delete: own}
+      admin: {}
+  avatars:
+    own: (storage.foldername(name))[1] = :sub
+    access:
+      guest: {read: all}
+      member: {read: all, add: own, change: own, delete: own}
+      admin: {read: all}

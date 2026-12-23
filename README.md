@@ -34,6 +34,12 @@ notyours test
 
 Read every line of `notyours.yml` before you trust the result: `init` only guesses the rules.
 Each table needs at least one row per user, so put two users' rows in `supabase/seed.sql`.
+Buckets need sample files too. A row is enough; no real file is needed:
+
+```sql
+insert into storage.objects (bucket_id, name, owner_id)
+values ('receipts', 'aaaaaaaa-0000-4000-8000-000000000001/dinner.pdf', 'aaaaaaaa-0000-4000-8000-000000000001');
+```
 
 For another local Postgres database, pass `--db` or set `NOTYOURS_DB`.
 
@@ -56,9 +62,18 @@ tables:
       member: {read: own, add: own, change: own, delete: own}
       admin: {read: all}
   audit_log: skip
+
+buckets:                         # Supabase file storage, if you use it
+  receipts:
+    own: (storage.foldername(name))[1] = :sub   # files sit in a folder named after the user's id
+    access:
+      guest: {}
+      member: {read: own, add: own, change: own, delete: own}
+      admin: {}
 ```
 
 - Levels are `none`, `own` and `all`. An action you leave out means `none`.
+- For files, `add` means upload, and `change` means replace or move.
 - `own` can be any SQL condition, so team access works too: `org_id = :app_metadata.org_id`.
 
 ## What the results mean
@@ -81,7 +96,8 @@ and once a day, against a fresh local database inside the CI job. Your live site
 
 - It only connects to a database on the same machine. There is no switch to turn that off.
   Do not point it at production through a tunnel.
-- It tests tables in the `public` schema. Views, functions, storage and your own API code are not tested.
+- It tests tables in the `public` schema and files in Supabase storage. Views, functions and your own API code are not tested.
+- For files, it tests the database rules and whether a bucket is public. Signed links, size limits and file types are not tested.
 - Changes are rolled back, but sequence numbers can skip, and triggers do run.
 - The change test only covers rows the user can also read, which matches how Supabase's API works.
 - Write tests try up to 20 sample rows per table.

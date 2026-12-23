@@ -24,3 +24,9 @@ grant all on all tables in schema public to anon, authenticated;
 alter table invoices enable row level security;
 alter table payments enable row level security;
 alter table profiles enable row level security;
+
+-- Files: private receipts and public profile pictures. Each user's files sit in a folder named after their id.
+insert into storage.buckets (id, name, public) values ('receipts', 'receipts', false), ('avatars', 'avatars', true);
+insert into storage.objects (bucket_id, name, owner_id) values
+  ('receipts', 'aaaaaaaa-0000-4000-8000-000000000001/dinner.pdf', 'aaaaaaaa-0000-4000-8000-000000000001'), ('receipts', 'bbbbbbbb-0000-4000-8000-000000000002/taxi.pdf', 'bbbbbbbb-0000-4000-8000-000000000002'),
+  ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/me.png', 'aaaaaaaa-0000-4000-8000-000000000001'), ('avatars', 'bbbbbbbb-0000-4000-8000-000000000002/me.png', 'bbbbbbbb-0000-4000-8000-000000000002');

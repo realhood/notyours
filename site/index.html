@@ -148,6 +148,7 @@ tables:
 <div><h3>It uses the real rules</h3><p>Each test switches to the user's database role and sets <code>request.jwt.claims</code>, as Supabase's API does. Postgres itself decides. No AI guesses the answer.</p></div>
 <div><h3>It compares rows, not messages</h3><p>An update on forbidden rows often says "0 rows" and no error. NotYours checks which physical rows were read, changed or removed.</p></div>
 <div><h3>It tests giving rows away</h3><p>It tries to add a row in someone else's name, and to move a user's own row to another owner. Read tests miss both.</p></div>
+<div><h3>It checks files too</h3><p>It tests who can open, upload, replace, move and delete files in each storage bucket. It also warns when a private bucket is set to public, because then the read rules are skipped.</p></div>
 <div><h3>It undoes everything</h3><p>All tests run in one transaction that is always rolled back. Triggers do run, and ID numbers may skip, so use a local copy.</p></div>
 <div><h3>It refuses remote databases</h3><p>If the address isn't on your machine, it stops. There is no option to turn that off.</p></div>
 <div><h3>It never calls a guess "ok"</h3><p>Missing sample rows or an unclear result show as <code>?</code>, and the run fails until you look at it.</p></div>
@@ -158,8 +159,8 @@ tables:
 <h2>The tool checks. Your team keeps it safe.</h2>
 <p class="lead">NotYours answers one question well: do the database rules match what you wrote down? Security is still a habit your team owns, and that's good news, because you know your app better than any tool does.</p>
 <div class="two">
-<div><h3>What NotYours does</h3><ul><li>Tests tables in the public schema, for every user you describe</li><li>Shows leaks, and access that is blocked by mistake</li><li>Tells you when something couldn't be proven</li><li>Repeats the same test after every change</li></ul></div>
-<div><h3>What your team does</h3><ul><li>Decides who should see what, and reviews that file like code</li><li>Adds sample rows for at least two different users</li><li>Fixes the policy and gives someone the job of reading the results</li><li>Checks what we don't test: API routes, views, functions, file storage, keys and passwords</li></ul></div>
+<div><h3>What NotYours does</h3><ul><li>Tests tables in the public schema and files in Supabase storage, for every user you describe</li><li>Shows leaks, and access that is blocked by mistake</li><li>Tells you when something couldn't be proven</li><li>Repeats the same test after every change</li></ul></div>
+<div><h3>What your team does</h3><ul><li>Decides who should see what, and reviews that file like code</li><li>Adds sample rows for at least two different users</li><li>Fixes the policy and gives someone the job of reading the results</li><li>Checks what we don't test: API routes, views, functions, signed file links, keys and passwords</li></ul></div>
 </div>
 <p style="margin-top:36px">A pass means your sample data showed no leak. It isn't a security audit. If you handle health, payment or other sensitive data, have a person review the app too.</p>
 </div></section>
@@ -173,10 +174,10 @@ tables:
 <section class="band panel"><div class="in">
 <h2>Check us before you trust us</h2>
 <dl>
-<div><dt>Can I read all of it?</dt><dd>Yes. The tool is about 400 lines of Python, under the MIT licence.</dd></div>
+<div><dt>Can I read all of it?</dt><dd>Yes. The tool is about 500 lines of Python, under the MIT licence.</dd></div>
 <div><dt>Does it send my data anywhere?</dt><dd>No. It has no account, tracking or online service. It talks only to your local database.</dd></div>
-<div><dt>How is it tested?</dt><dd>12 automatic tests run on a real Postgres server at every change. On the example app it makes 64 checks: 21 leaks and 2 wrongly blocked actions with the broken rules, none with the fixed ones.</dd></div>
-<div><dt>How mature is it?</dt><dd>Early: this is version 0.1. We ran the example app on a local Supabase database and sent six of the same requests through its API layer. Both agreed every time. It hasn't been tried on a large real app yet, so please <a href="https://github.com/realhood/notyours/issues">report what breaks</a>.</dd></div>
+<div><dt>How is it tested?</dt><dd>18 automatic tests run on a real Postgres server at every change. On the example app it makes 96 checks: 45 leaks and 2 wrongly blocked actions with the broken rules, none with the fixed ones.</dd></div>
+<div><dt>How mature is it?</dt><dd>Early: this is version 0.2. We ran the example app on a local Supabase project and sent 30 of the same requests through its data and storage APIs, with both the broken and the fixed rules. Both agreed every time. It hasn't been tried on a large real app yet, so please <a href="https://github.com/realhood/notyours/issues">report what breaks</a>.</dd></div>
 <div><dt>Does it work without Supabase?</dt><dd>Yes, if your rules use database roles and <code>request.jwt.claims</code>, as PostgREST does.</dd></div>
 <div><dt>What does it cost?</dt><dd>Nothing. Use it at work, change it, share it.</dd></div>
 </dl>
@@ -226,7 +227,7 @@ $("cmp").innerHTML=[
  ["Supabase RLS Tester","Exploring one read query as one user, in the dashboard","Manual, and it doesn't test writes"],
  ["pgTAP","Exact tests for unusual rules, written in SQL","You write and maintain every case yourself"],
  ["Supashield","RLS tests from the command line, including storage buckets","Built around its own test scenarios, so compare both on your project"],
- ["NotYours","All users, tables and actions checked against one readable file","Tables only, and version 0.1"]
+ ["NotYours","All users, tables and actions checked against one readable file","No views or functions yet, and version 0.2"]
 ].map(r=>`<tr><th scope="row">${r[0]}</th><td data-l="Best for">${r[1]}</td><td data-l="Keep in mind">${r[2]}</td></tr>`).join("");
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("cmd").textContent);$("copy").textContent="Copied"}catch{getSelection().selectAllChildren($("cmd"));$("copy").textContent="Selected: press copy"}setTimeout(()=>$("copy").textContent="Copy commands",2500)});
 }

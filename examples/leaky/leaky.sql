@@ -6,3 +6,8 @@ create policy "remove" on invoices for delete to authenticated using (true);
 create policy "guests too" on payments for select using (auth.uid() is null or user_id = auth.uid());
 create policy "own" on profiles for select to authenticated using (id = auth.uid());
 -- plans: RLS was never switched on, so guests can edit prices.
+
+-- Checks the bucket but not whose folder it is.
+create policy "receipts" on storage.objects for all to authenticated using (bucket_id = 'receipts');
+-- Forgets "to authenticated" and the folder, so guests can replace anyone's picture.
+create policy "avatars" on storage.objects for all using (bucket_id = 'avatars');
