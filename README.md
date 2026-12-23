@@ -102,5 +102,6 @@ uv run pytest
 ```
 
 The tests start their own small Postgres, so Docker is not needed.
+To run them on a local Supabase database instead, set `TEST_DB` to its URL.
 
 MIT licence.

@@ -171,7 +171,7 @@ tables:
 <div><dt>Can I read all of it?</dt><dd>Yes. The tool is about 400 lines of Python, under the MIT licence.</dd></div>
 <div><dt>Does it send my data anywhere?</dt><dd>No. It has no account, tracking or online service. It talks only to your local database.</dd></div>
 <div><dt>How is it tested?</dt><dd>12 automatic tests run on a real Postgres server at every change. On the example app it makes 64 checks: 21 leaks and 2 wrongly blocked actions with the broken rules, none with the fixed ones.</dd></div>
-<div><dt>How mature is it?</dt><dd>Early: this is version 0.1. Its tests use Postgres with copies of Supabase's login functions. It hasn't been proven on a full Supabase project yet, so please <a href="https://github.com/realhood/notyours/issues">report what breaks</a>.</dd></div>
+<div><dt>How mature is it?</dt><dd>Early: this is version 0.1. We ran the example app on a local Supabase database and sent six of the same requests through its API layer. Both agreed every time. It hasn't been tried on a large real app yet, so please <a href="https://github.com/realhood/notyours/issues">report what breaks</a>.</dd></div>
 <div><dt>Does it work without Supabase?</dt><dd>Yes, if your rules use database roles and <code>request.jwt.claims</code>, as PostgREST does.</dd></div>
 <div><dt>What does it cost?</dt><dd>Nothing. Use it at work, change it, share it.</dd></div>
 </dl>
