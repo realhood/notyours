@@ -1,0 +1,30 @@
+users:
+  guest: {is: guest, role: anon}
+  alice: {is: member, role: authenticated, claims: {sub: aaaaaaaa-0000-4000-8000-000000000001}}
+  bob: {is: member, role: authenticated, claims: {sub: bbbbbbbb-0000-4000-8000-000000000002}}
+  carol: {is: admin, role: authenticated, claims: {sub: cccccccc-0000-4000-8000-000000000003, app_metadata: {admin: true}}}
+
+tables:
+  invoices:
+    own: user_id = :sub
+    access:
+      guest: {}
+      member: {read: own, add: own, change: own, delete: own}
+      admin: {}
+  payments:
+    own: user_id = :sub
+    access:
+      guest: {}
+      member: {read: own}
+      admin: {}
+  profiles:
+    own: id = :sub
+    access:
+      guest: {}
+      member: {read: own, change: own}
+      admin: {}
+  plans:
+    access:
+      guest: {read: all}
+      member: {read: all}
+      admin: {read: all, add: all, change: all, delete: all}

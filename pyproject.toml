@@ -1,0 +1,24 @@
+[project]
+name = "notyours"
+version = "0.1.0"
+description = "Supabase RLS tester: check Postgres row level security for every type of user, on your local database."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Reza Aleyasin" }]
+keywords = ["supabase", "rls", "row-level-security", "postgres", "authorization", "access-control", "idor", "testing"]
+dependencies = ["psycopg[binary]>=3.2", "pyyaml>=6"]
+
+[project.scripts]
+notyours = "notyours.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pgserver>=0.1.4; python_version < '3.13'"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

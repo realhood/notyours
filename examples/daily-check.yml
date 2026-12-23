@@ -1,0 +1,19 @@
+name: Database access rules
+on:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * *"
+permissions:
+  contents: read
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: supabase db start   # only the database, with your migrations and seed.sql
+      - run: pip install git+https://github.com/realhood/notyours
+      - run: notyours test
