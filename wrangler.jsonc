@@ -1,0 +1,8 @@
+{
+  // Serves the landing page: npx wrangler deploy. The old address, notyours.pages.dev, only forwards here (redirect/).
+  "name": "notyours-site",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./site" },
+  "workers_dev": false,
+  "routes": [{ "pattern": "notyours.aleyas.in", "custom_domain": true }]
+}

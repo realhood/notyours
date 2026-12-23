@@ -4,7 +4,7 @@ NotYours tests your Postgres **row level security (RLS)** policies. You write do
 and delete what. It then acts as each user on your **local database**, compares what really happened with your
 rules, and rolls everything back.
 
-See it in action: **[notyours.pages.dev](https://notyours.pages.dev/)**
+See it in action: **[notyours.aleyas.in](https://notyours.aleyas.in/)**
 
 It catches the bug known as IDOR or broken access control, where one logged-in user can reach another user's data.
 
