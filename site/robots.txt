@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://notyours.pages.dev/sitemap.xml

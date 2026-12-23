@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NotYours Supabase RLS tester</title>
+<meta name="claude:search" content="Landing page for NotYours, a free open-source command-line tool that tests Supabase and Postgres row level security for every type of user. Visitors switch between users and between broken and fixed rules to see who reaches which rows, then read real cases, common policy mistakes, how it works, its limits and how to install it. Stone, black and brick red, led by a large results table.">
+<meta name="description" content="Free, open-source Supabase RLS tester. Check who can read, add, change and delete rows, as a guest, a member, an admin or another customer, on your local database.">
+<meta property="og:title" content="Can Alice read Bob's invoice?">
+<meta property="og:description" content="NotYours tests your Supabase row level security as every type of user, on your own machine.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://notyours.pages.dev/">
+<link rel="canonical" href="https://notyours.pages.dev/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NotYours","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Supabase and Postgres row level security tester for every type of user, run on a local database.","license":"https://opensource.org/license/mit","url":"https://github.com/realhood/notyours","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#0f0e0d,#f3efe9);--soft:light-dark(#56514b,#b5aea5);--line:light-dark(#bdb7ae,#48423c);--red:light-dark(#b8311a,#ff8a70);--redbg:light-dark(#c8371e,#c8371e);--black:light-dark(#0f0e0d,#0b0a09)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(40px,6vw,84px) max(5vw,18px)}
+.in{max-width:1180px;margin:auto}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,4.6vw,52px)}h2{font-size:clamp(30px,3.6vw,42px);max-width:22ch}h3{font-size:20px;line-height:1.25;letter-spacing:-.01em}
+p{margin:0;max-width:66ch}a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,pre:focus-visible,.scroll:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;overflow-wrap:anywhere}
+pre{margin:0;padding:16px 18px;background:var(--black);color:#f3efe9;font-size:14px;line-height:1.6;overflow-x:auto;border-radius:4px}
+.soft{color:var(--soft)}.lead{margin-top:18px}
+nav{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;padding:14px max(5vw,18px)}
+nav b{font-size:21px;letter-spacing:-.02em;margin-right:auto}nav a{padding:10px 0;font-size:16px}
+.hero{padding-top:clamp(20px,3vw,44px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,60px);align-items:center}
+.hero p{margin-top:18px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:4px;border:2px solid var(--ink);font:500 16px "Schibsted Grotesk",sans-serif;text-decoration:none;background:none;color:var(--ink);cursor:pointer}
+.btn.go{background:var(--redbg);border-color:var(--redbg);color:#fff}
+.demo{background:var(--panel);border-radius:6px;padding:clamp(16px,2.4vw,28px)}
+.sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.sw span{flex:0 0 66px;color:var(--soft);font-size:15px}
+.sw button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);font:500 15px "Schibsted Grotesk",sans-serif;cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 10px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--soft);font-size:15px}tbody th{color:var(--ink);font-weight:700;font-size:17px}
+.demo table{margin-top:14px;table-layout:fixed}.demo td{font-size:15px;padding-right:4px}.demo th:first-child{width:25%}
+.leak{background:var(--redbg);color:#fff;font-weight:700;padding:3px 8px;border-radius:3px}
+.blk{border:2px solid var(--ink);font-weight:700;padding:1px 5px;border-radius:3px;font-size:14px}
+.say{min-height:4.7em;margin-top:16px}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+.dark{background:var(--black);color:#f3efe9;--soft:#b9b2a9;--line:#4a443e;--red:#ff8a70}
+.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:44px}
+.cases b{display:block;font-size:clamp(48px,6vw,76px);line-height:1;letter-spacing:-.04em;color:#ff8a70;margin-bottom:14px}
+.cases p{margin-top:10px}.cases .note{margin-top:12px}
+.bug{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:16px clamp(24px,4vw,56px);padding:30px 0;border-top:1px solid var(--line)}
+.bug p{margin-top:8px}.bug pre+pre{margin-top:8px}.bug pre span{display:block;font-family:"Schibsted Grotesk",sans-serif;font-size:14px;color:#b9b2a9}.bug pre .bad{color:#ff8a70}
+.bugs{margin-top:40px}
+.panel{background:var(--panel)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,60px);margin-top:36px}
+ol{margin:0;padding:0;list-style:none}ol li{padding:16px 0;border-top:1px solid var(--line)}ol li p{margin-top:4px}
+.tech{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px clamp(28px,4vw,60px);margin-top:44px}.tech p{margin-top:6px}
+.duty{background:var(--redbg);color:#fff}.duty a:focus-visible{outline-color:#fff}
+.duty .two>div{border-top:2px solid #fff;padding-top:18px}.duty ul{margin:12px 0 0;padding-left:20px}.duty li{margin:8px 0}
+.cmp{margin-top:32px}.cmp td{font-size:16px}
+.get{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,60px)}
+.box{position:relative}.box button{margin-top:10px}
+dl{margin:36px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px clamp(28px,4vw,60px)}dt{font-weight:700;font-size:19px}dd{margin:6px 0 0}
+footer{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}
+@media(max-width:860px){.hero .in,.cases,.bug,.two,.tech,.get,dl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.demo tbody th{font-size:13px;letter-spacing:-.01em}.demo td,.demo th{padding-right:2px}.demo td{font-size:13px}.leak{padding:3px 5px}.blk{font-size:11px;padding:1px 3px}.demo th{font-size:13px}.sw span{flex-basis:100%}
+.stack thead{display:none}.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.stack td,.stack tbody th{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft)}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><b>NotYours</b><a href="#why">Why</a><a href="#mistakes">Mistakes</a><a href="#how">How it works</a><a href="#limits">Limits</a><a href="https://github.com/realhood/notyours">GitHub</a></nav>
+
+<main>
+<header class="band hero"><div class="in">
+<div>
+<h1>Can Alice read Bob's invoice?</h1>
+<p>Your app hides it on screen. Your database may still hand it over. NotYours acts as each type of user on your local Supabase database, and shows you which rows they can really reach.</p>
+<div class="btns"><a class="btn go" href="#start">Install it free</a><a class="btn" href="https://github.com/realhood/notyours">Read the code</a></div>
+<p class="note">Open source, MIT licence. No account. It only connects to a database on your own machine.</p>
+</div>
+<section class="demo" aria-label="Example results">
+<div class="sw" id="who"><span>User</span></div>
+<div class="sw" id="rules"><span>Rules</span></div>
+<table><thead><tr><th scope="col">Table</th><th scope="col">Read</th><th scope="col">Add</th><th scope="col">Change</th><th scope="col">Delete</th></tr></thead><tbody id="grid"></tbody></table>
+<p class="say" id="say" aria-live="polite"></p>
+<p class="note">Real results from the <a href="https://github.com/realhood/notyours/tree/main/examples/leaky">example app in the repository</a>, a small invoicing database.</p>
+</section>
+</div></header>
+
+<section class="band dark" id="why"><div class="in">
+<h2>This bug hides because the app works</h2>
+<p class="lead">You log in, you see your own data, and every screen looks right. Nobody logs in as a second customer and asks for the first one's rows. Then a stranger does.</p>
+<div class="cases">
+<div><b>1.5M</b><h3>API tokens exposed at Moltbook</h3><p>Its Supabase database had no row level security. Wiz researchers could read and edit everything, including 35,000 email addresses. The team closed it in about three hours, over four rounds of fixes.</p><p class="note"><a href="https://www.wiz.io/blog/exposed-moltbook-database-reveals-millions-of-api-keys">Wiz, February 2026</a></p></div>
+<div><b>57%</b><h3>of Supabase apps let strangers read a table</h3><p>A scan of apps made with AI builders got an answer from 3,680 of them. In 2,096, at least one table could be read without logging in. Some tables may be public on purpose.</p><p class="note"><a href="https://reeve.page/research/vibe-coded-app-security-2026">Reeve, August 2026</a>. Reeve sells a scanner.</p></div>
+<div><b>170</b><h3>Lovable projects with weak access rules</h3><p>That was about 1 in 10 of the 1,645 projects checked from their home page alone. The finding became CVE-2025-48757.</p><p class="note"><a href="https://mattpalmer.io/posts/statement-on-CVE-2025-48757/">Matt Palmer, May 2025</a>. The author worked at Replit, a competitor.</p></div>
+</div>
+<p class="lead" style="margin-top:44px">It isn't only new apps. OWASP ranks broken access control <a href="https://top10.owasp.org/2025/A01_2025-Broken_Access_Control">first in its 2025 Top 10</a> of web application risks. The good news: these mistakes are usually a line or two of SQL, and you can test for them.</p>
+</div></section>
+
+<section class="band" id="mistakes"><div class="in">
+<h2>Four rules that look fine in review</h2>
+<p class="lead">Each one is in our example app. NotYours reports all four, and reports nothing on the fixed version.</p>
+<div class="bugs" id="bugs"></div>
+</div></section>
+
+<section class="band panel" id="how"><div class="in">
+<h2>Write down who may do what, then test it</h2>
+<div class="two">
+<ol>
+<li><h3>Describe your users</h3><p>Guest, member, admin, another customer: as many as your app has. Each gets a database role and the login details your rules look at.</p></li>
+<li><h3>Say what they may reach</h3><p>For each table, choose none, own or all for reading, adding, changing and deleting. <code>notyours init</code> writes a first draft for you to correct.</p></li>
+<li><h3>Run one command</h3><p>It acts as every user, tries every action, and compares the result with your rules.</p></li>
+<li><h3>Keep it running</h3><p>A ready GitHub Actions file repeats the test on each pull request and once a day, on a fresh test database.</p></li>
+</ol>
+<pre tabindex="0" aria-label="Example configuration">users:
+  guest: {is: guest, role: anon}
+  alice:
+    is: member
+    role: authenticated
+    claims: {sub: aaaaaaaa-0000-4000-…}
+
+tables:
+  invoices:
+    own: user_id = :sub
+    access:
+      guest: {}          # nothing
+      member:
+        read: own
+        add: own
+        change: own
+        delete: own</pre>
+</div>
+<h2 style="margin-top:72px">What happens under the hood</h2>
+<div class="tech">
+<div><h3>It uses the real rules</h3><p>Each test switches to the user's database role and sets <code>request.jwt.claims</code>, as Supabase's API does. Postgres itself decides. No AI guesses the answer.</p></div>
+<div><h3>It compares rows, not messages</h3><p>An update on forbidden rows often says "0 rows" and no error. NotYours checks which physical rows were read, changed or removed.</p></div>
+<div><h3>It tests giving rows away</h3><p>It tries to add a row in someone else's name, and to move a user's own row to another owner. Read tests miss both.</p></div>
+<div><h3>It undoes everything</h3><p>All tests run in one transaction that is always rolled back. Triggers do run, and ID numbers may skip, so use a local copy.</p></div>
+<div><h3>It refuses remote databases</h3><p>If the address isn't on your machine, it stops. There is no option to turn that off.</p></div>
+<div><h3>It never calls a guess "ok"</h3><p>Missing sample rows or an unclear result show as <code>?</code>, and the run fails until you look at it.</p></div>
+</div>
+</div></section>
+
+<section class="band duty" id="limits"><div class="in">
+<h2>The tool checks. Your team keeps it safe.</h2>
+<p class="lead">NotYours answers one question well: do the database rules match what you wrote down? Security is still a habit your team owns, and that's good news, because you know your app better than any tool does.</p>
+<div class="two">
+<div><h3>What NotYours does</h3><ul><li>Tests tables in the public schema, for every user you describe</li><li>Shows leaks, and access that is blocked by mistake</li><li>Tells you when something couldn't be proven</li><li>Repeats the same test after every change</li></ul></div>
+<div><h3>What your team does</h3><ul><li>Decides who should see what, and reviews that file like code</li><li>Adds sample rows for at least two different users</li><li>Fixes the policy and gives someone the job of reading the results</li><li>Checks what we don't test: API routes, views, functions, file storage, keys and passwords</li></ul></div>
+</div>
+<p style="margin-top:36px">A pass means your sample data showed no leak. It isn't a security audit. If you handle health, payment or other sensitive data, have a person review the app too.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Where it fits beside other tools</h2>
+<p class="lead">Use more than one. They catch different things, and most are free.</p>
+<table class="cmp stack"><thead><tr><th scope="col">Tool</th><th scope="col">Best for</th><th scope="col">Keep in mind</th></tr></thead><tbody id="cmp"></tbody></table>
+</div></section>
+
+<section class="band panel"><div class="in">
+<h2>Check us before you trust us</h2>
+<dl>
+<div><dt>Can I read all of it?</dt><dd>Yes. The tool is about 400 lines of Python, under the MIT licence.</dd></div>
+<div><dt>Does it send my data anywhere?</dt><dd>No. It has no account, tracking or online service. It talks only to your local database.</dd></div>
+<div><dt>How is it tested?</dt><dd>12 automatic tests run on a real Postgres server at every change. On the example app it makes 64 checks: 21 leaks and 2 wrongly blocked actions with the broken rules, none with the fixed ones.</dd></div>
+<div><dt>How mature is it?</dt><dd>Early: this is version 0.1. Its tests use Postgres with copies of Supabase's login functions. It hasn't been proven on a full Supabase project yet, so please <a href="https://github.com/realhood/notyours/issues">report what breaks</a>.</dd></div>
+<div><dt>Does it work without Supabase?</dt><dd>Yes, if your rules use database roles and <code>request.jwt.claims</code>, as PostgREST does.</dd></div>
+<div><dt>What does it cost?</dt><dd>Nothing. Use it at work, change it, share it.</dd></div>
+</dl>
+</div></section>
+
+<section class="band dark" id="start"><div class="in get">
+<div><h2>Find out before a stranger does</h2><p class="lead">You need Python 3.10 or newer, and a local database with sample rows. With the Supabase CLI, <code>supabase start</code> gives you one.</p><p class="lead">Read <code>notyours.yml</code> before the first test. The draft is a guess, and the rules are yours to decide.</p></div>
+<div class="box"><pre id="cmd" tabindex="0" style="border:1px solid var(--line)">pip install git+https://github.com/realhood/notyours
+notyours init
+notyours test</pre><button class="btn" id="copy" style="border-color:#f3efe9;color:#f3efe9">Copy commands</button></div>
+</div></section>
+</main>
+<footer class="band dark" style="padding-block:24px;border-top:1px solid var(--line)"><span>NotYours, by Reza Aleyasin</span><a href="https://github.com/realhood/notyours">GitHub</a><a href="https://github.com/realhood/notyours/blob/main/README.md">Documentation</a><a href="https://github.com/realhood/notyours/issues">Report a problem</a><span class="soft">Not affiliated with Supabase.</span></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+// Copied from a run of examples/leaky. o = ok, L = leak, B = blocked; order: read, add, change, delete.
+const T=["invoices","payments","profiles","plans"];
+const R={
+ broken:{Guest:["oooo","Looo","oooo","oLLL"],Alice:["LLLL","oooo","ooBo","oLLL"],Bob:["LLLL","oooo","ooBo","oLLL"],Admin:["LLoL","oooo","oooo","oooo"]},
+ fixed:{Guest:["oooo","oooo","oooo","oooo"],Alice:["oooo","oooo","oooo","oooo"],Bob:["oooo","oooo","oooo","oooo"],Admin:["oooo","oooo","oooo","oooo"]}};
+const S={Guest:"Someone who never logged in can read every payment, and change the prices of your plans.",
+ Alice:"Alice can read and delete Bob's invoice. She can also hand her own invoice to him. Meanwhile, she can't edit her own profile.",
+ Bob:"Bob can do to Alice whatever Alice can do to him, and set the price of any plan.",
+ Admin:"The admin should only manage plans, but can also read, add and delete customers' invoices."};
+let who="Alice",rules="broken";
+const cell={o:"ok",L:'<span class="leak">Leak</span>',B:'<span class="blk">Blocked</span>'};
+const btn=(box,list,cur)=>{$(box).querySelectorAll("button").forEach(b=>b.remove());$(box).insertAdjacentHTML("beforeend",list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join(""))};
+btn("who",Object.keys(S).map(k=>[k,k]),who);btn("rules",[["broken","With mistakes"],["fixed","Fixed"]],rules);
+const draw=()=>{
+ $("grid").innerHTML=T.map((t,i)=>`<tr><th scope="row">${t}</th>${[...R[rules][who][i]].map(c=>`<td>${cell[c]}</td>`).join("")}</tr>`).join("");
+ $("say").textContent=rules==="fixed"?`Every check matches the rules for ${who==="Guest"?"a guest":who==="Admin"?"the admin":who}. "ok" means the database allowed what it should and refused the rest.`:S[who];
+ for(const [id,v] of [["who",who],["rules",rules]])$(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+};
+$("who").addEventListener("click",e=>{if(e.target.dataset.v){who=e.target.dataset.v;draw()}});
+$("rules").addEventListener("click",e=>{if(e.target.dataset.v){rules=e.target.dataset.v;draw()}});
+draw();
+$("bugs").innerHTML=[
+ ["Any logged-in user sees everything","The rule asks \"are you logged in?\" when it should ask \"is this yours?\"","using (auth.uid() is not null)","using (user_id = auth.uid())"],
+ ["Guests get in through a null","For a visitor who isn't logged in, auth.uid() is null, so the first half is true for every row.","using (auth.uid() is null or user_id = auth.uid())","using (user_id = auth.uid())"],
+ ["Users can give their rows away","Alice may only edit her own invoice, but nothing checks the row after the edit. She can put Bob's name on it.","using (user_id = auth.uid())\nwith check (true)","using (user_id = auth.uid())\nwith check (user_id = auth.uid())"],
+ ["Security was never switched on","A price list feels harmless, so nobody added rules. With the usual grants, guests can rewrite the prices.","create table plans (…);","alter table plans enable row level security;\ncreate policy \"everyone reads\" on plans\n  for select using (true);"]
+].map(([h,p,a,b])=>`<article class="bug"><div><h3>${h}</h3><p>${p}</p></div><div><pre tabindex="0"><span class="bad">Leaks</span>${esc(a)}</pre><pre tabindex="0"><span>Fixed</span>${esc(b)}</pre></div></article>`).join("");
+$("cmp").innerHTML=[
+ ["Supabase Advisors","Fast warnings, such as security switched off or a rule that is always true","It reads your rules. It doesn't act as your users"],
+ ["Supabase RLS Tester","Exploring one read query as one user, in the dashboard","Manual, and it doesn't test writes"],
+ ["pgTAP","Exact tests for unusual rules, written in SQL","You write and maintain every case yourself"],
+ ["Supashield","RLS tests from the command line, including storage buckets","Built around its own test scenarios, so compare both on your project"],
+ ["NotYours","All users, tables and actions checked against one readable file","Tables only, and version 0.1"]
+].map(r=>`<tr><th scope="row">${r[0]}</th><td data-l="Best for">${r[1]}</td><td data-l="Keep in mind">${r[2]}</td></tr>`).join("");
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("cmd").textContent);$("copy").textContent="Copied"}catch{getSelection().selectAllChildren($("cmd"));$("copy").textContent="Selected: press copy"}setTimeout(()=>$("copy").textContent="Copy commands",2500)});
+}
+</script>
+</body>
+</html>
