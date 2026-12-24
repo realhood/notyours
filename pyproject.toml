@@ -1,6 +1,6 @@
 [project]
 name = "notyours"
-version = "0.3.0"
+version = "0.3.1"
 description = "Supabase RLS tester: check Postgres row level security for every type of user, on your local database."
 readme = "README.md"
 license = "MIT"

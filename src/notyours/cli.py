@@ -6,11 +6,10 @@ from pathlib import Path
 import yaml
 from psycopg import sql
 
-from .check import ACTIONS, SetupError, connect, exposed_tables, run, storage_buckets
+from .check import ACTIONS, LOCKED_COLUMNS, SetupError, connect, exposed_tables, forgotten, run, storage_buckets
 
 DEFAULT_DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"  # the Supabase CLI's local database
 OWNER_COLUMNS = ("user_id", "owner_id", "created_by", "author_id", "profile_id", "org_id", "team_id", "tenant_id")
-LOCKED_COLUMNS = ("role", "is_admin", "admin", "is_staff", "plan", "tier", "credits", "balance", "paid", "verified")
 MARK = {"ok": "ok", "leak": "LEAK", "blocked": "BLOCKED", "untested": "?"}
 
 HEADER = """\
@@ -89,7 +88,7 @@ def main(argv=None):
                 path.write_text(HEADER + yaml.safe_dump(draft(conn), sort_keys=False))
                 print(f"Wrote {path}. Check every rule in it, then run: notyours test")
                 return 0
-            results = run(conn, cfg)
+            results, warnings = run(conn, cfg), forgotten(conn, cfg)
     except SetupError as e:
         print(f"notyours: {e}", file=sys.stderr)
         return 2
@@ -97,4 +96,6 @@ def main(argv=None):
         print("notyours: nothing to check.", file=sys.stderr)
         return 2
     print(report(results))
+    if warnings:
+        print("\n".join(["", f"Warnings: {len(warnings)}", *(f"  {w}" for w in warnings)]))
     return 0 if all(r.status == "ok" for r in results) else 1

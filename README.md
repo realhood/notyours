@@ -104,7 +104,8 @@ and once a day, against a fresh local database inside the CI job. Your live site
 - Changes are rolled back, but sequence numbers can skip, and triggers do run.
 - The change test only covers rows the user can also read, which matches how Supabase's API works.
 - Write tests try up to 20 sample rows per table.
-- Protected columns are only tested if you list them in `locked`. `init` suggests some by name, so check the list.
+- Protected columns are only tested if you list them in `locked`. You get a warning when a user with `own` access can write
+  a column with a name like `role`, `plan` or `paid` that isn't listed. It goes by common names only, and it doesn't fail the run.
 - A pass means your sample data showed no leak. It is not a full security audit.
 
 ## Common questions

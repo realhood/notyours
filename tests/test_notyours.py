@@ -208,6 +208,21 @@ def test_protected_column_without_another_sample_value_is_not_called_safe(make):
     assert (r.status, "another value" in r.detail) == ("untested", True)
 
 
+def test_forgotten_column_gives_a_warning_without_failing(make, tmp_path, capsys):
+    def warned(url, **member):
+        path = tmp_path / "c.yml"
+        path.write_text(yaml.safe_dump(one_table("id = :sub", read="all", **member)))
+        code = main(["test", "--config", str(path), "--db", url])
+        return code, "t, member: 'role' looks sensitive" in capsys.readouterr().out
+    url = make(PROFILES, "create policy w on t for update using (id = auth.uid())")
+    assert warned(url, change="own") == (0, True)
+    assert warned(url, change="own", locked=["role"]) == (1, False)
+    assert warned(url) == (1, False)  # nobody may write, so the change itself is the leak
+    with psycopg.connect(url) as c:
+        c.execute("revoke insert, update on t from authenticated; grant update (name) on t to authenticated")
+    assert warned(url, change="own") == (0, False)
+
+
 def test_locked_column_must_exist_and_be_writable_somewhere(make):
     url = make(PROFILES)
     with pytest.raises(SetupError, match="no column 'rol'"):

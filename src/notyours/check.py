@@ -9,6 +9,8 @@ from psycopg import errors, sql
 
 ACTIONS = ("read", "add", "change", "delete")
 LEVELS = ("none", "own", "all")
+# Names that usually mean a user must not set the column. Only used for suggestions and warnings.
+LOCKED_COLUMNS = ("role", "is_admin", "admin", "is_staff", "plan", "tier", "credits", "balance", "paid", "verified")
 # Values to try in a protected column besides the ones in the sample rows, by Postgres type category.
 GUESSES = {"B": ["true", "false"], "S": ["admin", "notyours"], "N": ["0", "1", "2"], "D": ["2000-01-01", "2099-01-01"]}
 SAMPLE = 20  # shortcut: rows copied per write test, raise it if a rule depends on rarer row values
@@ -120,6 +122,25 @@ def run(conn, cfg):
     finally:
         conn.rollback()
     return results
+
+
+def forgotten(conn, cfg):
+    """Sensitive-looking columns that a user can write but the config doesn't lock. A name is a guess, so it never fails a run."""
+    found = []
+    for name, rule in cfg["tables"].items():
+        if rule == "skip":
+            continue
+        table = _Table(conn, name, rule)
+        if table.kind not in ("r", "p"):
+            continue
+        for who in {(u["is"], u["role"]): u for u in cfg["users"].values()}.values():
+            levels = rule["access"][who["is"]] or {}
+            # "all" is normally an admin, who may well set these
+            writable = {c for action, right in (("add", "INSERT"), ("change", "UPDATE"))
+                        if levels.get(action) == "own" for c in table._granted(who, right)}
+            found += [f"{name}, {who['is']}: '{c}' looks sensitive but isn't in 'locked', so it wasn't tested"
+                      for c in LOCKED_COLUMNS if c in writable and c not in levels.get("locked", [])]
+    return found
 
 
 def _claim(claims, dotted):

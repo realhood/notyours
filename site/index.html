@@ -148,7 +148,7 @@ tables:
 <div><h3>It uses the real rules</h3><p>Each test switches to the user's database role and sets <code>request.jwt.claims</code>, as Supabase's API does. Postgres itself decides. No AI guesses the answer.</p></div>
 <div><h3>It compares rows, not messages</h3><p>An update on forbidden rows often says "0 rows" and no error. NotYours checks which physical rows were read, changed or removed.</p></div>
 <div><h3>It tests giving rows away</h3><p>It tries to add a row in someone else's name, and to move a user's own row to another owner. Read tests miss both.</p></div>
-<div><h3>It tests protected columns</h3><p>Row rules don't protect single columns, so a user who can edit their profile may be able to make themselves admin. List columns such as role, plan or paid, and it tries to change them.</p></div>
+<div><h3>It tests protected columns</h3><p>Row rules don't protect single columns, so a user who can edit their profile may be able to make themselves admin. List columns such as role, plan or paid, and it tries to change them. It warns you if you forget a common one.</p></div>
 <div><h3>It checks files too</h3><p>It tests who can open, upload, replace, move and delete files in each storage bucket. It also warns when a private bucket is set to public, because then the read rules are skipped.</p></div>
 <div><h3>It undoes everything</h3><p>All tests run in one transaction that is always rolled back. Triggers do run, and ID numbers may skip, so use a local copy.</p></div>
 <div><h3>It refuses remote databases</h3><p>If the address isn't on your machine, it stops. There is no option to turn that off.</p></div>
@@ -175,9 +175,9 @@ tables:
 <section class="band panel"><div class="in">
 <h2>Check us before you trust us</h2>
 <dl>
-<div><dt>Can I read all of it?</dt><dd>Yes. The tool is about 560 lines of Python, under the MIT licence.</dd></div>
+<div><dt>Can I read all of it?</dt><dd>Yes. The tool is about 580 lines of Python, under the MIT licence.</dd></div>
 <div><dt>Does it send my data anywhere?</dt><dd>No. It has no account, tracking or online service. It talks only to your local database.</dd></div>
-<div><dt>How is it tested?</dt><dd>25 automatic tests run on a real Postgres server at every change. On the example app it makes 96 checks: 45 leaks and 2 wrongly blocked actions with the broken rules, none with the fixed ones.</dd></div>
+<div><dt>How is it tested?</dt><dd>26 automatic tests run on a real Postgres server at every change. On the example app it makes 96 checks: 45 leaks and 2 wrongly blocked actions with the broken rules, none with the fixed ones.</dd></div>
 <div><dt>How mature is it?</dt><dd>Early: this is version 0.3. We ran the example app on a local Supabase project and sent 30 of the same requests through its data and storage APIs, with both the broken and the fixed rules. Both agreed every time. So did 10 attempts by a user to make themselves admin, against five kinds of protection. It hasn't been tried on a large real app yet, so please <a href="https://github.com/realhood/notyours/issues">report what breaks</a>.</dd></div>
 <div><dt>Does it work without Supabase?</dt><dd>Yes, if your rules use database roles and <code>request.jwt.claims</code>, as PostgREST does.</dd></div>
 <div><dt>What does it cost?</dt><dd>Nothing. Use it at work, change it, share it.</dd></div>
