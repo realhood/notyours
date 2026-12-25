@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample access report by NotYours</title>
+<meta name="description" content="A sample access check report for an invented invoicing app: who could reach whose data, why it matters, the exact SQL fixes and the retest result.">
+<link rel="canonical" href="https://notyours.aleyas.in/sample-report">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#0f0e0d,#f3efe9);--soft:light-dark(#56514b,#b5aea5);--line:light-dark(#bdb7ae,#48423c);--red:light-dark(#b8311a,#ff8a70);--redbg:#c8371e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+nav{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;padding:14px max(5vw,18px)}nav a:first-child{font-weight:700;font-size:21px;margin-right:auto;text-decoration:none}
+nav a{padding:8px 0}a{color:inherit;text-underline-offset:3px}
+main{max-width:940px;margin:0 auto 60px;background:var(--panel);padding:clamp(22px,5vw,64px);border-radius:6px}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0;text-wrap:balance}h1{font-size:clamp(32px,4.6vw,46px)}h2{font-size:clamp(24px,3vw,30px);margin-top:52px}h3{font-size:20px}
+p{margin:12px 0 0;max-width:68ch}.soft{color:var(--soft)}.note{font-size:15px;color:var(--soft)}
+ul{padding-left:20px;margin:12px 0 0}li{margin:7px 0;max-width:68ch}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}code{font-size:.9em;overflow-wrap:anywhere}
+pre{margin:12px 0 0;padding:16px 18px;background:#0f0e0d;color:#f3efe9;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:4px}
+.sample{background:var(--redbg);color:#fff;padding:10px 14px;border-radius:4px;font-weight:500;max-width:none;margin:0 0 28px}
+table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{font-weight:500;color:var(--soft);font-size:15px}
+.leak{background:var(--redbg);color:#fff;font-weight:700;padding:2px 7px;border-radius:3px}.blk{border:2px solid var(--ink);font-weight:700;padding:0 5px;border-radius:3px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:4px;border:2px solid var(--redbg);background:var(--redbg);color:#fff;font:500 16px "Schibsted Grotesk",sans-serif;text-decoration:none;cursor:pointer;margin-top:18px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media print{:root{color-scheme:light}body,main{background:#fff}main{padding:0;margin:0;max-width:none}nav,.btn{display:none}article,.sign{break-inside:avoid}pre{background:#fff;color:#000;border:1px solid #999}body{font-size:11pt}h2{margin-top:26px}.leak,.sample{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+article{border-top:1px solid var(--line);padding:26px 0 4px;margin-top:26px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin-top:28px}.sum b{display:block;font-size:44px;line-height:1;letter-spacing:-.03em}
+tbody th{font-weight:700}@media(max-width:560px){th,td{font-size:14px;padding-right:4px}.leak,.blk{padding:1px 4px}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><a href="/">NotYours</a><a href="https://github.com/realhood/notyours">GitHub</a></nav>
+<main>
+<p class="sample">Sample report. The app and its users are invented. The results and fixes come from a real NotYours run.</p>
+<h1>Customers can reach each other’s invoices and receipts</h1>
+<p>Fix findings 1 to 3 before launch. The fixes are SQL you can apply as one migration, and the retest passed with them.</p>
+<div class="sum"><div><b>96</b>checks run</div><div><b>45</b>leaks, from 5 causes</div><div><b>2</b>allowed actions blocked by mistake</div><div><b>0</b>problems after the fixes</div></div>
+<h2>Who could do something they shouldn’t</h2>
+<table><thead><tr><th scope="col">Data</th><th scope="col">Guest</th><th scope="col">Customer</th><th scope="col">Admin</th></tr></thead><tbody><tr><th scope="row">Invoices</th><td>ok</td><td><span class="leak">Leak</span></td><td><span class="leak">Leak</span></td></tr><tr><th scope="row">Payments</th><td><span class="leak">Leak</span></td><td>ok</td><td>ok</td></tr><tr><th scope="row">Profiles</th><td>ok</td><td><span class="blk">Blocked</span></td><td>ok</td></tr><tr><th scope="row">Plans</th><td><span class="leak">Leak</span></td><td><span class="leak">Leak</span></td><td>ok</td></tr><tr><th scope="row">Receipt files</th><td>ok</td><td><span class="leak">Leak</span></td><td><span class="leak">Leak</span></td></tr><tr><th scope="row">Profile pictures</th><td><span class="leak">Leak</span></td><td><span class="leak">Leak</span></td><td><span class="leak">Leak</span></td></tr></tbody></table>
+<p class="note">“Leak” means at least one of read, add, change or delete went further than your rules allow. “Blocked” means an allowed action failed. I tested two customers, Alice and Bob, and both had the same results.</p>
+<h2>Findings and fixes</h2>
+<article>
+<h3>1. Customers can open, change and delete each other’s receipts</h3>
+<p><b>Critical.</b> Who can do it: Alice or Bob, two ordinary customers, and the admin.</p>
+<p><b>What I tried:</b> Alice asked for a receipt file in Bob’s folder.</p>
+<p><b>What happened:</b> The database gave Alice access to it: 1 of 1 files that are off limits. It also let Alice add, replace or move, and delete files in Bob’s folder.</p>
+<p><b>Why it matters:</b> Receipts can hold names, addresses and spending. The rule checks that the file is in the receipts bucket, but not whose folder it is in.</p>
+<pre class="fix">drop policy "receipts" on storage.objects;
+create policy "own receipts" on storage.objects for all to authenticated
+  using (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);</pre>
+</article>
+<article>
+<h3>2. Customers can read and delete each other’s invoices, and mark their own as paid</h3>
+<p><b>Critical.</b> Who can do it: Alice or Bob. The admin can also read, add and delete invoices, which the rules don’t allow.</p>
+<p><b>What I tried:</b> Alice asked for Bob’s invoice, tried to delete it, then set <code>paid</code> to true on her own.</p>
+<p><b>What happened:</b> The database allowed all three. It also let her create an invoice in Bob’s name and move her own invoice to him.</p>
+<p><b>Why it matters:</b> Private data leaks, records can disappear, and a customer can skip paying. Most of these rules ask “are you logged in?” and not “is this yours?”. Row rules also don’t protect single columns such as <code>paid</code>.</p>
+<pre class="fix">drop policy "logged in" on invoices;
+drop policy "add" on invoices;
+drop policy "edit own" on invoices;
+drop policy "remove" on invoices;
+revoke insert, update on invoices from anon, authenticated;
+grant insert (user_id, amount), update (user_id, amount) on invoices to authenticated;
+create policy "own" on invoices for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());</pre>
+</article>
+<article>
+<h3>3. Anyone can rewrite your plans, without logging in</h3>
+<p><b>Critical.</b> Who can do it: A guest, Alice or Bob.</p>
+<p><b>What I tried:</b> A guest tried to add, change and delete plans.</p>
+<p><b>What happened:</b> The database allowed all of it: 2 of 2 plans could be changed or deleted.</p>
+<p><b>Why it matters:</b> A stranger could rename or delete every plan. Row level security was never switched on for this table.</p>
+<pre class="fix">alter table plans enable row level security;
+create policy "everyone reads" on plans for select using (true);
+create policy "admin edits" on plans for all to authenticated
+  using (auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'admin' = 'true');</pre>
+</article>
+<article>
+<h3>4. Guests can read every payment</h3>
+<p><b>High.</b> Who can do it: A guest.</p>
+<p><b>What I tried:</b> A guest asked for the payments table.</p>
+<p><b>What happened:</b> The database returned 2 of 2 payments.</p>
+<p><b>Why it matters:</b> The rule was meant for customers, but it is also true for a visitor who has no user ID.</p>
+<pre class="fix">drop policy "guests too" on payments;
+create policy "own" on payments for select to authenticated using (user_id = auth.uid());</pre>
+</article>
+<article>
+<h3>5. Anyone can replace or delete profile pictures</h3>
+<p><b>High.</b> Who can do it: A guest, Alice, Bob or the admin.</p>
+<p><b>What I tried:</b> A guest tried to upload, replace and delete pictures in customers’ folders.</p>
+<p><b>What happened:</b> The database allowed all three, for 2 of 2 pictures.</p>
+<p><b>Why it matters:</b> Reading these pictures is meant to be public. Changing them isn’t. The rule names no user type and checks no folder.</p>
+<pre class="fix">drop policy "avatars" on storage.objects;
+create policy "own avatar" on storage.objects for all to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);</pre>
+</article>
+<article>
+<h3>6. Customers can’t edit their own profile</h3>
+<p><b>Broken, not a leak.</b> Who is affected: Alice or Bob.</p>
+<p><b>What I tried:</b> Alice tried to change her own profile.</p>
+<p><b>What happened:</b> The database refused.</p>
+<p><b>Why it matters:</b> This is a fault that customers will notice. There is no rule that allows the change.</p>
+<pre class="fix">create policy "edit own" on profiles for update to authenticated using (id = auth.uid());</pre>
+</article>
+
+<h2>Retest</h2>
+<p>I applied the six fixes above to a new local copy and ran the same 96 checks. All 96 matched the rules.</p>
+<h2>What I tested, and what I didn’t</h2>
+<ul><li><b>Tested:</b> reading, adding, changing and deleting in 4 tables and 2 file buckets, as a guest, two customers and an admin, plus whether customers could set the <code>paid</code> column.</li>
+<li><b>Not tested:</b> API routes, views, database functions, signed file links, passwords, keys and the live website.</li>
+<li><b>Data:</b> a local copy with made-up rows. No customer data was used.</li></ul>
+<p>This report shows what the database rules did on the day of the test, with this sample data. It is not a full security audit, and later changes can open new leaks.</p>
+<p class="note">Tool: NotYours 0.3.1, open source. You can <a href="https://github.com/realhood/notyours/tree/main/examples/leaky">run the same example yourself</a>.</p>
+<a class="btn" href="https://github.com/realhood/notyours">Get the free tool</a>
+</main>
+</body>
+</html>
